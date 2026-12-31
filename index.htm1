@@ -110,8 +110,83 @@ function overnightCard(location,date=today()){const prev=new Date(date+'T00:00:0
 function addOvernight(location){if(!can(location==='ዋና ቤት'?'main':'branch')){alert('ፈቃድ የለዎትም።');return}const date=today();if(isClosed(date)){alert('ይህ ቀን ተዘግቷል።');return}const id=overnightId(location);const cat0=document.getElementById('ovcat_'+id).value;const newCat=document.getElementById('ovnewcat_'+id).value.trim();const name=document.getElementById('ovname_'+id).value.trim();const category=cat0==='አዲስ ምድብ'?(newCat||'ሌላ'):cat0;const qty=+document.getElementById('ovqty_'+id).value||0;const value=+document.getElementById('ovvalue_'+id).value||0;if(!name){alert('የእቃውን/ምርቱን ስም ያስገቡ።');return}if(value<0||qty<0){alert('ቁጥሩ ትክክል አይደለም።');return}db.overnight.push({date,location,category,name,qty,value});save()}function today(){return new Date().toISOString().slice(0,10)}function money(n){return (Number(n)||0).toLocaleString()+' ብር'}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const rolePerms={Owner:['dash','main','branch','production','sales','expenses','borrow','closing','reports','users'],Manager:['dash','main','branch','production','sales','expenses','borrow','closing','reports'],Cashier:['dash','main','sales'],Production:['dash','production'], 'Branch Counter':['dash','branch']};
 const demoAccounts={owner:{password:'1234',role:'Owner',name:'ባለቤት'},manager:{password:'1234',role:'Manager',name:'ማኔጀር'},cashier:{password:'1234',role:'Cashier',name:'ካሻሪ'},production:{password:'1234',role:'Production',name:'ምርት'},branch:{password:'1234',role:'Branch Counter',name:'ቅርንጫፍ ቆጣሪ'}};
-function doLogin(){const u=(document.getElementById('loginUser').value||'').trim().toLowerCase();const p=document.getElementById('loginPass').value||'';const a=demoAccounts[u];if(!a||a.password!==p){document.getElementById('loginError').textContent='Username ወይም Password ትክክል አይደለም።';return}localStorage.setItem('topsun_session',JSON.stringify({user:u,role:a.role,name:a.name}));activeRole=a.role;localStorage.setItem('topsun_active_role',activeRole);document.getElementById('loginScreen').classList.add('appHidden');document.getElementById('app').classList.remove('appHidden');applyPermissions();}
-function logout(){localStorage.removeItem('topsun_session');document.getElementById('app').classList.add('appHidden');document.getElementById('loginScreen').classList.remove('appHidden');document.getElementById('loginPass').value='';}
+async function doLogin(){
+  const email = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errorBox = document.getElementById('loginError');
+
+  errorBox.textContent = 'በመግባት ላይ...';
+
+  try {
+    const {data: auth, error: authError} =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if(authError) throw authError;
+
+    const {data: profile, error: profileError} =
+      await supabaseClient
+        .from('profiles')
+        .select('full_name,role,is_active')
+        .eq('id', auth.user.id)
+        .single();
+
+    if(profileError) throw profileError;
+
+    if(!profile || !profile.is_active){
+      throw new Error('የተጠቃሚው ፈቃድ አልተፈቀደም።');
+    }
+
+    const {data: cloud, error: cloudError} =
+      await supabaseClient
+        .from('bakery_data')
+        .select('data')
+        .eq('id','main')
+        .maybeSingle();
+
+    if(cloudError) throw cloudError;
+
+    if(cloud && cloud.data){
+      Object.keys(db).forEach(k=>delete db[k]);
+      Object.assign(db,cloud.data);
+      localStorage.setItem(key,JSON.stringify(db));
+    } else {
+      await syncToCloud();
+    }
+
+    activeRole = profile.role;
+    localStorage.setItem('topsun_active_role',activeRole);
+
+    localStorage.setItem('topsun_session',JSON.stringify({
+      user:email,
+      role:profile.role,
+      name:profile.full_name
+    }));
+
+    document.getElementById('loginScreen').classList.add('appHidden');
+    document.getElementById('app').classList.remove('appHidden');
+
+    applyPermissions();
+    renderAll();
+
+    errorBox.textContent = '';
+
+  } catch(error) {
+    errorBox.textContent = 'Login Error: ' + error.message;
+  }
+}
+
+async function logout(){
+  await supabaseClient.auth.signOut();
+
+  localStorage.removeItem('topsun_session');
+
+  document.getElementById('app').classList.add('appHidden');
+  document.getElementById('loginScreen').classList.remove('appHidden');
+  document.getElementById('loginPass').value='';
+}
 function restoreSession(){const s=JSON.parse(localStorage.getItem('topsun_session')||'null');if(s&&demoAccounts[s.user]&&demoAccounts[s.user].role===s.role){activeRole=s.role;document.getElementById('loginScreen').classList.add('appHidden');document.getElementById('app').classList.remove('appHidden');}}
 
 let activeRole=localStorage.getItem('topsun_active_role')||'Owner';
