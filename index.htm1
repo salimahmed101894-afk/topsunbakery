@@ -11,7 +11,20 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
-</script>
+// SUPABASE CONNECTION
+const SUPABASE_URL = 'https://mzbblaeuxzjeuoltchrc.supabase.co';
+const SUPABASE_KEY = 'እዚህ የPublishable Keyህን አስገባ';
+
+const supabaseScript = document.createElement('script');
+supabaseScript.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+supabaseScript.onload = () => {
+    window.supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+    console.log('Top Sun Supabase Connected!');
+};
+document.head.appendChild(supabaseScript);</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Top Sun Bakery — የቢዝነስ ሲስተም v2.1</title>
 <style>
