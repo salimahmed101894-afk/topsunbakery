@@ -64,7 +64,42 @@ document.head.appendChild(supabaseScript);</script>
 const key='topsun_v2';let db=JSON.parse(localStorage.getItem(key)||'null')||{products:[
 ['ዳቦ','small flower',10],['ዳቦ','medium cutter',15],['ዳቦ','zebra sharp cut',20],['ዳቦ','round burger',30],['ዳቦ','round',50],['ኬክ','1kg',800],['ኬክ','2kg',1600],['ኬክ','3kg',2400],['ብስኩት','ብስኩት',30],['ሳምቡሳ','ሳምቡሳ',30],['ፖንፖሊኖ','ፖንፖሊኖ',40],['ዶናት','ዶናት',70],['ዶናት','mini donut',100]],production:[],incoming:[],damaged:[],sales:[],expenses:[],branches:[],returns:[],borrow:[],branchSales:[],closed:[],overnight:[],users:[['Owner','ባለቤት'],['Manager','ማኔጀር'],['Cashier','ካሻሪ'],['Production','ምርት'],['Branch Counter','ቅርንጫፍ ቆጣሪ']]};
 function ensureProducts(){const wanted=[['ዳቦ','ትንሽ አበባ',10],['ዳቦ','መካከለኛ ካተር',15],['ዳቦ','ዜብራ ሹርፕ ቁራጭ',20],['ዳቦ','ራውንድ በርገር',30],['ዳቦ','ራውንድ',50],['ኬክ','1 ኪ.ግ',800],['ኬክ','2 ኪ.ግ',1600],['ኬክ','3 ኪ.ግ',2400],['ብስኩት','ብስኩት',30],['ሳምቡሳ','ሳምቡሳ',30],['ፖንፖሊኖ','ፖንፖሊኖ',40],['ዶናት','ዶናት',70],['ዶናት','ሚኒ ዶናት',100]]; if(!Array.isArray(db.products)) db.products=[]; wanted.forEach(w=>{if(!db.products.some(p=>p[0]===w[0]&&p[1]===w[1])) db.products.push(w)}); saveProductsOnly();} function saveProductsOnly(){localStorage.setItem(key,JSON.stringify(db));} ensureProducts();
-function save(){localStorage.setItem(key,JSON.stringify(db));renderAll()}
+function save(){
+  localStorage.setItem(key,JSON.stringify(db));
+  renderAll();
+  syncToCloud();
+}let syncTimer;
+
+async function syncToCloud(){
+  clearTimeout(syncTimer);
+
+  syncTimer = setTimeout(async()=>{
+    try{
+      const {data:{user}} =
+        await supabaseClient.auth.getUser();
+
+      if(!user){
+        console.log('Supabase login required');
+        return;
+      }
+
+      const {error} = await supabaseClient
+        .from('bakery_data')
+        .upsert({
+          id:'main',
+          data:db,
+          updated_at:new Date().toISOString()
+        });
+
+      if(error) throw error;
+
+      console.log('Top Sun Cloud Sync Success');
+
+    }catch(error){
+      console.error('Sync Error:',error.message);
+    }
+  },1000);
+}
 if(!db.branchSales)db.branchSales=[]; if(!db.incoming)db.incoming=[]; if(!db.damaged)db.damaged=[]; if(!db.overnight)db.overnight=[];
 const LOCS=['ዋና ቤት','ቅርንጫፍ 1','ቅርንጫፍ 2'];
 function overnightId(location){return location==='ዋና ቤት'?'main':location==='ቅርንጫፍ 1'?'branch1':'branch2'}
