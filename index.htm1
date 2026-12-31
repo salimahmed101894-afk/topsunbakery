@@ -187,7 +187,45 @@ async function logout(){
   document.getElementById('loginScreen').classList.remove('appHidden');
   document.getElementById('loginPass').value='';
 }
-function restoreSession(){const s=JSON.parse(localStorage.getItem('topsun_session')||'null');if(s&&demoAccounts[s.user]&&demoAccounts[s.user].role===s.role){activeRole=s.role;document.getElementById('loginScreen').classList.add('appHidden');document.getElementById('app').classList.remove('appHidden');}}
+async function restoreSession(){
+  try{
+    const {data:{session},error} =
+      await supabaseClient.auth.getSession();
+
+    if(error) throw error;
+
+    if(!session){
+      document.getElementById('app').classList.add('appHidden');
+      document.getElementById('loginScreen').classList.remove('appHidden');
+      return;
+    }
+
+    const {data:profile,error:profileError} =
+      await supabaseClient
+        .from('profiles')
+        .select('full_name,role,is_active')
+        .eq('id',session.user.id)
+        .single();
+
+    if(profileError || !profile || !profile.is_active){
+      await supabaseClient.auth.signOut();
+      return;
+    }
+
+    activeRole=profile.role;
+
+    localStorage.setItem('topsun_active_role',activeRole);
+
+    document.getElementById('loginScreen').classList.add('appHidden');
+    document.getElementById('app').classList.remove('appHidden');
+
+    applyPermissions();
+    renderAll();
+
+  }catch(error){
+    console.error('Session Error:',error.message);
+  }
+}
 
 let activeRole=localStorage.getItem('topsun_active_role')||'Owner';
 function setRole(role){activeRole=role;localStorage.setItem('topsun_active_role',role);applyPermissions();}
