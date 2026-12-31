@@ -5,7 +5,7 @@
 <script>
 const SUPABASE_URL = 'https://mzbblaeuxzjeuoltchrc.supabase.co';
 
-const SUPABASE_KEY = 'እዚህ_Publishable_Key_አስገባ';
+const SUPABASE_KEY = 'sb_publishable__fzE-02yNMUJqiim0a-gzQ_zLoUQ6ja';
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
