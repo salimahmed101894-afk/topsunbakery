@@ -118,6 +118,11 @@ async function doLogin(){
 
   errorBox.textContent = 'በመግባት ላይ...';
 
+if (!window.supabaseClient) {
+  errorBox.textContent = 'Supabase ገና አልተገናኘም። ገጹን Refresh ያድርጉ።';
+  return;
+}
+
   try {
     const {data: auth, error: authError} =
       await supabaseClient.auth.signInWithPassword({
