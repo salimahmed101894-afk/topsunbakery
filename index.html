@@ -71,34 +71,32 @@ function save(){
 }let syncTimer;
 
 async function syncToCloud(){
-  clearTimeout(syncTimer);
+  try {
+    const {data:{user},error:userError} =
+      await supabaseClient.auth.getUser();
 
-  syncTimer = setTimeout(async()=>{
-    try{
-      const {data:{user}} =
-        await supabaseClient.auth.getUser();
+    if(userError) throw userError;
+    if(!user) throw new Error('Login required');
 
-      if(!user){
-        console.log('Supabase login required');
-        return;
-      }
+    const {error} = await supabaseClient
+      .from('bakery_data')
+      .upsert({
+        data_key:'main',
+        data:db,
+        updated_at:new Date().toISOString()
+      }, {onConflict:'data_key'});
 
-      const {error} = await supabaseClient
-        .from('bakery_data')
-        .upsert({
-          data_key:'main',
-          data:db,
-          updated_at:new Date().toISOString()
-        });
+    if(error) throw error;
 
-      if(error) throw error;
+    console.log('Cloud Save Success');
+    return true;
 
-      console.log('Top Sun Cloud Sync Success');
-
-    }catch(error){
-      console.error('Sync Error:',error.message);
-    }
-  },1000);
+  } catch(error) {
+    console.error('Cloud Save Error:',error.message);
+    alert('Cloud Save Error: '+error.message);
+    return false;
+  }
+}
 }
 if(!db.branchSales)db.branchSales=[]; if(!db.incoming)db.incoming=[]; if(!db.damaged)db.damaged=[]; if(!db.overnight)db.overnight=[];
 const LOCS=['ዋና ቤት','ቅርንጫፍ 1','ቅርንጫፍ 2'];
@@ -244,7 +242,7 @@ function stock(category,date=today()){
  db.returns.filter(x=>x.date===date&&x.category===category&&x.toMain!==false).forEach(x=>returned+=+x.qty||0);
  return {opening,produced,incoming,sold,damaged,transfer,returned,ending:opening+produced+incoming+returned-sold-damaged-transfer}
 }
-function openingStock(category,date){
+function openingStock(ca8tegory,date){
  let prev=db.closed.filter(x=>x.date<date).sort((a,b)=>a.date.localeCompare(b.date)).slice(-1)[0];
  if(prev&&prev.ending&&prev.ending[category]!=null)return +prev.ending[category]||0;
  let dates=[...new Set([...db.production,...db.sales,...db.branches,...db.returns].map(x=>x.date).filter(d=>d<date))].sort();
