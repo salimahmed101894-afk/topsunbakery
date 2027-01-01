@@ -86,7 +86,7 @@ async function syncToCloud(){
       const {error} = await supabaseClient
         .from('bakery_data')
         .upsert({
-          id:'main',
+          data_key:'main',
           data:db,
           updated_at:new Date().toISOString()
         });
@@ -143,7 +143,7 @@ async function doLogin(){
       await supabaseClient
         .from('bakery_data')
         .select('data')
-        .eq('id','main')
+        ..eq('data_key','main')
         .maybeSingle();
 
     if(cloudError) throw cloudError;
