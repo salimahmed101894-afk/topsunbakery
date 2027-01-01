@@ -10,18 +10,19 @@ window.supabaseClient = window.supabase.createClient(
 );
 </script>
 
-// SUPABASE CONNECTION
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
 const SUPABASE_URL = 'https://mzbblaeuxzjeuoltchrc.supabase.co';
-const SUPABASE_KEY = 'YOUR_REAL_PUBLISHABLE_KEY';
+const SUPABASE_KEY = 'YOUR_PUBLISHABLE_KEY';
 
-const supabaseScript = document.createElement('script');
-supabaseScript.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+window.supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-supabaseScript.onload = () => {
-  window.supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
+console.log('Supabase Connected');
+</script>
   console.log('Top Sun Supabase Connected!');
 };
 
