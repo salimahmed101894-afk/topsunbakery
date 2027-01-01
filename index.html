@@ -143,7 +143,7 @@ async function doLogin(){
       await supabaseClient
         .from('bakery_data')
         .select('data')
-        ..eq('data_key','main')
+        .eq('data_key','main')
         .maybeSingle();
 
     if(cloudError) throw cloudError;
